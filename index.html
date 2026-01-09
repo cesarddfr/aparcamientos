@@ -2,61 +2,101 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<title>Parking con Coches</title>
+<title>Parking interactivo</title>
+
 <style>
-    body {
-        margin: 0;
-        background: #555;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        height: 100vh;
-    }
+body{
+    margin:0;
+    background:#666;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    font-family:Arial;
+}
 
-    #parking {
-        position: relative;
-        width: 800px;
-        height: 400px;
-        background: #333;
-        border: 4px solid #222;
-    }
+#parking{
+    position:relative;
+    width:900px;
+    height:500px;
+    background:#2f2f2f;
+    border:5px solid #222;
+}
 
-    .plaza {
-        position: absolute;
-        width: 70px;
-        height: 120px;
-        border: 2px dashed white;
-        background: #444;
-    }
+/* ───── PLAZAS ───── */
+.plaza{
+    position:absolute;
+    width:70px;
+    height:130px;
+    border:2px solid white;
+    box-sizing:border-box;
+}
 
-    .led {
-        position: absolute;
-        width: 12px;
-        height: 12px;
-        border-radius: 50%;
-        top: -18px;
-        left: 50%;
-        transform: translateX(-50%);
-    }
+.plaza::after{
+    content:"";
+    position:absolute;
+    inset:5px;
+    border:2px dashed rgba(255,255,255,0.5);
+}
 
-    .led.verde { background: green; }
-    .led.rojo { background: red; }
+.led{
+    position:absolute;
+    width:14px;
+    height:14px;
+    border-radius:50%;
+    top:-20px;
+    left:50%;
+    transform:translateX(-50%);
+    box-shadow:0 0 6px black;
+}
 
-    .coche {
-        position: absolute;
-        width: 50px;
-        height: 90px;
-        background: dodgerblue;
-        border-radius: 6px;
-        cursor: pointer;
-        border: 3px solid transparent;
-    }
+.verde{ background:#00ff00; }
+.rojo{ background:#ff0000; }
 
-    .coche.seleccionado {
-        border: 3px solid yellow;
-    }
+/* ───── COCHES ───── */
+.coche{
+    position:absolute;
+    width:60px;
+    height:110px;
+    cursor:pointer;
+}
+
+.coche .carroceria{
+    position:absolute;
+    inset:0;
+    background:#1e90ff;
+    border-radius:10px;
+}
+
+.coche .ventana{
+    position:absolute;
+    width:40px;
+    height:35px;
+    background:#aee7ff;
+    top:15px;
+    left:10px;
+    border-radius:5px;
+}
+
+.coche .rueda{
+    position:absolute;
+    width:12px;
+    height:20px;
+    background:black;
+    border-radius:5px;
+}
+
+.rueda.izq{ left:-6px; top:20px; }
+.rueda.der{ right:-6px; top:20px; }
+.rueda.izq2{ left:-6px; bottom:20px; }
+.rueda.der2{ right:-6px; bottom:20px; }
+
+.seleccionado .carroceria{
+    outline:3px solid yellow;
+}
 </style>
 </head>
+
 <body>
 
 <div id="parking"></div>
@@ -65,84 +105,106 @@
 const parking = document.getElementById("parking");
 const plazas = [];
 const coches = [];
-let cocheSeleccionado = null;
+let cocheActivo = null;
+const teclas = {};
 
-// Crear plazas
-for (let i = 0; i < 10; i++) {
+// ───── Crear plazas ─────
+for(let i=0;i<10;i++){
     const plaza = document.createElement("div");
     plaza.className = "plaza";
-    plaza.style.left = (20 + i * 75) + "px";
-    plaza.style.top = "220px";
+    plaza.style.left = 50 + i*80 + "px";
+    plaza.style.top = "300px";
 
     const led = document.createElement("div");
     led.className = "led verde";
     plaza.appendChild(led);
 
     parking.appendChild(plaza);
-    plazas.push({ el: plaza, led });
+    plazas.push({el:plaza, led});
 }
 
-// Crear coches
-for (let i = 0; i < 6; i++) {
+// ───── Crear coches ─────
+function crearCoche(x,y){
     const coche = document.createElement("div");
     coche.className = "coche";
-    coche.style.left = (30 + i * 75) + "px";
-    coche.style.top = "235px";
+    coche.style.left = x+"px";
+    coche.style.top = y+"px";
 
-    coche.addEventListener("click", () => {
-        coches.forEach(c => c.classList.remove("seleccionado"));
+    coche.innerHTML = `
+        <div class="carroceria"></div>
+        <div class="ventana"></div>
+        <div class="rueda izq"></div>
+        <div class="rueda der"></div>
+        <div class="rueda izq2"></div>
+        <div class="rueda der2"></div>
+    `;
+
+    coche.onclick = ()=>{
+        coches.forEach(c=>c.classList.remove("seleccionado"));
         coche.classList.add("seleccionado");
-        cocheSeleccionado = coche;
-    });
+        cocheActivo = coche;
+    };
 
     parking.appendChild(coche);
     coches.push(coche);
 }
 
-// Movimiento WASD
-document.addEventListener("keydown", e => {
-    if (!cocheSeleccionado) return;
+// 2 coches dentro
+crearCoche(60,320);
+crearCoche(140,320);
 
-    const step = 5;
-    let x = cocheSeleccionado.offsetLeft;
-    let y = cocheSeleccionado.offsetTop;
+// 4 coches fuera, desordenados
+crearCoche(200,80);
+crearCoche(400,120);
+crearCoche(600,60);
+crearCoche(700,180);
 
-    if (e.key === "w") y -= step;
-    if (e.key === "s") y += step;
-    if (e.key === "a") x -= step;
-    if (e.key === "d") x += step;
+// ───── Movimiento suave ─────
+document.addEventListener("keydown",e=>teclas[e.key]=true);
+document.addEventListener("keyup",e=>teclas[e.key]=false);
 
-    cocheSeleccionado.style.left = x + "px";
-    cocheSeleccionado.style.top = y + "px";
+function mover(){
+    if(cocheActivo){
+        let x = cocheActivo.offsetLeft;
+        let y = cocheActivo.offsetTop;
+        const v = 3;
 
-    actualizarLeds();
-});
+        if(teclas["w"]) y-=v;
+        if(teclas["s"]) y+=v;
+        if(teclas["a"]) x-=v;
+        if(teclas["d"]) x+=v;
 
-// Detectar ocupación
-function actualizarLeds() {
-    plazas.forEach(plaza => {
+        cocheActivo.style.left = x+"px";
+        cocheActivo.style.top = y+"px";
+
+        actualizarLeds();
+    }
+    requestAnimationFrame(mover);
+}
+mover();
+
+// ───── LEDs ─────
+function actualizarLeds(){
+    plazas.forEach(p=>{
+        const pr = p.el.getBoundingClientRect();
         let ocupada = false;
-        const p = plaza.el.getBoundingClientRect();
 
-        coches.forEach(coche => {
-            const c = coche.getBoundingClientRect();
-            if (
-                c.left > p.left &&
-                c.right < p.right &&
-                c.top > p.top &&
-                c.bottom < p.bottom
-            ) {
+        coches.forEach(c=>{
+            const cr = c.getBoundingClientRect();
+            if(
+                cr.left > pr.left &&
+                cr.right < pr.right &&
+                cr.top > pr.top &&
+                cr.bottom < pr.bottom
+            ){
                 ocupada = true;
             }
         });
 
-        plaza.led.className = "led " + (ocupada ? "rojo" : "verde");
+        p.led.className = "led " + (ocupada ? "rojo" : "verde");
     });
 }
-
-actualizarLeds();
 </script>
 
 </body>
 </html>
-
