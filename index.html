@@ -1,1 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Parking con Coches</title>
+<style>
+    body {
+        margin: 0;
+        background: #555;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+    }
+
+    #parking {
+        position: relative;
+        width: 800px;
+        height: 400px;
+        background: #333;
+        border: 4px solid #222;
+    }
+
+    .plaza {
+        position: absolute;
+        width: 70px;
+        height: 120px;
+        border: 2px dashed white;
+        background: #444;
+    }
+
+    .led {
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        top: -18px;
+        left: 50%;
+        transform: translateX(-50%);
+    }
+
+    .led.verde { background: green; }
+    .led.rojo { background: red; }
+
+    .coche {
+        position: absolute;
+        width: 50px;
+        height: 90px;
+        background: dodgerblue;
+        border-radius: 6px;
+        cursor: pointer;
+        border: 3px solid transparent;
+    }
+
+    .coche.seleccionado {
+        border: 3px solid yellow;
+    }
+</style>
+</head>
+<body>
+
+<div id="parking"></div>
+
+<script>
+const parking = document.getElementById("parking");
+const plazas = [];
+const coches = [];
+let cocheSeleccionado = null;
+
+// Crear plazas
+for (let i = 0; i < 10; i++) {
+    const plaza = document.createElement("div");
+    plaza.className = "plaza";
+    plaza.style.left = (20 + i * 75) + "px";
+    plaza.style.top = "220px";
+
+    const led = document.createElement("div");
+    led.className = "led verde";
+    plaza.appendChild(led);
+
+    parking.appendChild(plaza);
+    plazas.push({ el: plaza, led });
+}
+
+// Crear coches
+for (let i = 0; i < 6; i++) {
+    const coche = document.createElement("div");
+    coche.className = "coche";
+    coche.style.left = (30 + i * 75) + "px";
+    coche.style.top = "235px";
+
+    coche.addEventListener("click", () => {
+        coches.forEach(c => c.classList.remove("seleccionado"));
+        coche.classList.add("seleccionado");
+        cocheSeleccionado = coche;
+    });
+
+    parking.appendChild(coche);
+    coches.push(coche);
+}
+
+// Movimiento WASD
+document.addEventListener("keydown", e => {
+    if (!cocheSeleccionado) return;
+
+    const step = 5;
+    let x = cocheSeleccionado.offsetLeft;
+    let y = cocheSeleccionado.offsetTop;
+
+    if (e.key === "w") y -= step;
+    if (e.key === "s") y += step;
+    if (e.key === "a") x -= step;
+    if (e.key === "d") x += step;
+
+    cocheSeleccionado.style.left = x + "px";
+    cocheSeleccionado.style.top = y + "px";
+
+    actualizarLeds();
+});
+
+// Detectar ocupación
+function actualizarLeds() {
+    plazas.forEach(plaza => {
+        let ocupada = false;
+        const p = plaza.el.getBoundingClientRect();
+
+        coches.forEach(coche => {
+            const c = coche.getBoundingClientRect();
+            if (
+                c.left > p.left &&
+                c.right < p.right &&
+                c.top > p.top &&
+                c.bottom < p.bottom
+            ) {
+                ocupada = true;
+            }
+        });
+
+        plaza.led.className = "led " + (ocupada ? "rojo" : "verde");
+    });
+}
+
+actualizarLeds();
+</script>
+
+</body>
+</html>
 
